@@ -126,56 +126,155 @@ fun WorkspaceHomeScreen(onOpenProject: (Project) -> Unit, refresh: Int, onRefres
     var newName by remember { mutableStateOf("") }
     var deleteTarget by remember { mutableStateOf<Project?>(null) }
     var core by remember { mutableStateOf("检测中") }
+    // 搜索 / 排序 / 多选批量删除
+    var search by remember { mutableStateOf("") }
+    var sortMode by remember { mutableIntStateOf(0) } // 0=名称 1=时间 2=大小
+    var selectionMode by remember { mutableStateOf(false) }
+    val selected = remember { mutableStateListOf<Project>() }
+    var batchDeleteConfirm by remember { mutableStateOf(false) }
+
     LaunchedEffect(Unit) { try { core = Core.coreVersionLogged() } catch (_: Throwable) { core = "失败" } }
-    val projects = remember(refresh) { Workspace.listProjects(context) }
+    val allProjects = remember(refresh) { Workspace.listProjects(context) }
+    // 过滤 + 排序
+    val projects = remember(allProjects, search, sortMode) {
+        val filtered = if (search.isBlank()) allProjects else allProjects.filter { it.name.contains(search, true) }
+        when (sortMode) {
+            0 -> filtered.sortedBy { it.name.lowercase() }
+            1 -> filtered.sortedByDescending { it.lastModified() }
+            2 -> filtered.sortedByDescending { it.sizeBytes() }
+            else -> filtered
+        }
+    }
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 32.dp)) {
-        Text("ImagePlafrom", style = MaterialTheme.typography.displaySmall.copy(fontWeight = FontWeight.Bold, color = Color.White))
-        Text("Universal Android Firmware Tool · Alpha-α", style = MaterialTheme.typography.bodyMedium.copy(color = Color(0xFF888888)))
-        Spacer(Modifier.height(8.dp))
-        Text("🟢 Core $core", style = MaterialTheme.typography.bodySmall.copy(color = Color(0xFF30D158)))
-        Spacer(Modifier.height(28.dp))
-
-        Card(modifier = Modifier.width(180.dp).height(180.dp).clickable { showCreate = true },
-            colors = CardDefaults.cardColors(containerColor = Color(0xFF1C1C1E)), shape = RoundedCornerShape(20.dp)) {
-            Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                Box(Modifier.size(56.dp).background(Color(0xFF0A84FF).copy(alpha=0.15f), CircleShape), Alignment.Center) {
-                    Icon(Icons.Default.Add, null, tint = Color(0xFF0A84FF), modifier = Modifier.size(32.dp))
-                }
-                Spacer(Modifier.height(16.dp))
-                Text("新建项目", color = Color(0xFF0A84FF), fontWeight = FontWeight.Medium)
+        // 标题栏：普通模式显示标题，多选模式显示操作
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("ImagePlafrom", style = MaterialTheme.typography.displaySmall.copy(fontWeight = FontWeight.Bold, color = Color.White))
+                Text("Universal Android Firmware Tool · Alpha-α", style = MaterialTheme.typography.bodyMedium.copy(color = Color(0xFF888888)))
+            }
+            if (selectionMode) {
+                TextButton(onClick = { selectionMode = false; selected.clear() }) { Text("取消", color = Color(0xFF0A84FF)) }
             }
         }
+        Spacer(Modifier.height(8.dp))
+        Text("🟢 Core $core", style = MaterialTheme.typography.bodySmall.copy(color = Color(0xFF30D158)))
         Spacer(Modifier.height(24.dp))
-        if (projects.isNotEmpty()) { Text("项目 (${projects.size})", style = MaterialTheme.typography.titleMedium.copy(color = Color(0xFF888888))); Spacer(Modifier.height(8.dp)) }
-        projects.forEach { p ->
-            Card(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp).clickable { onOpenProject(p) },
-                colors = CardDefaults.cardColors(containerColor = Color(0xFF1C1C1E)), shape = RoundedCornerShape(16.dp)) {
-                Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.size(48.dp).background(Color(0xFF0A84FF).copy(alpha=0.15f), CircleShape), Alignment.Center) { Icon(Icons.Default.Folder, null, tint = Color(0xFF0A84FF)) }
-                    Spacer(Modifier.width(16.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text(p.name, style = MaterialTheme.typography.titleMedium.copy(color = Color.White))
-                        Text("${Workspace.scanFiles(p).all.size} 个文件", style = MaterialTheme.typography.bodySmall.copy(color = Color(0xFF888888)))
+
+        // 新建项目卡片（多选模式隐藏）
+        if (!selectionMode) {
+            Card(modifier = Modifier.width(180.dp).height(180.dp).clickable { showCreate = true },
+                colors = CardDefaults.cardColors(containerColor = Color(0xFF1C1C1E)), shape = RoundedCornerShape(20.dp)) {
+                Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                    Box(Modifier.size(56.dp).background(Color(0xFF0A84FF).copy(alpha=0.15f), CircleShape), Alignment.Center) {
+                        Icon(Icons.Default.Add, null, tint = Color(0xFF0A84FF), modifier = Modifier.size(32.dp))
                     }
-                    IconButton(onClick = { deleteTarget = p }) { Icon(Icons.Default.Delete, null, tint = Color(0xFFFF453A)) }
+                    Spacer(Modifier.height(16.dp))
+                    Text("新建项目", color = Color(0xFF0A84FF), fontWeight = FontWeight.Medium)
+                }
+            }
+            Spacer(Modifier.height(24.dp))
+        }
+
+        // 空状态优化
+        if (allProjects.isEmpty()) {
+            Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color(0xFF1C1C1E)), shape = RoundedCornerShape(16.dp)) {
+                Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Icon(Icons.Default.Folder, null, tint = Color(0xFF666666), modifier = Modifier.size(48.dp))
+                    Spacer(Modifier.height(12.dp))
+                    Text("还没有项目", style = MaterialTheme.typography.titleMedium.copy(color = Color.White))
+                    Spacer(Modifier.height(6.dp))
+                    Text("点击上方「新建项目」创建，或直接把文件放入\n/sdcard/ImagePlafrom/Project-<名称>/ 目录", 
+                        style = MaterialTheme.typography.bodySmall.copy(color = Color(0xFF888888)))
+                }
+            }
+        } else {
+            // 搜索框
+            OutlinedTextField(value = search, onValueChange = { search = it },
+                label = { Text("搜索项目") }, singleLine = true,
+                leadingIcon = { Icon(Icons.Default.Menu, null) },
+                modifier = Modifier.fillMaxWidth())
+            Spacer(Modifier.height(8.dp))
+            // 排序 + 多选切换
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("排序:", style = MaterialTheme.typography.bodySmall.copy(color = Color(0xFF888888)))
+                Spacer(Modifier.width(4.dp))
+                listOf("名称", "时间", "大小").forEachIndexed { i, n ->
+                    FilterChip(selected = sortMode == i, onClick = { sortMode = i }, label = { Text(n, fontSize = 11.sp) })
+                    Spacer(Modifier.width(4.dp))
+                }
+                Spacer(Modifier.weight(1f))
+                IconButton(onClick = { selectionMode = !selectionMode; selected.clear() }) {
+                    Icon(if (selectionMode) Icons.Default.Check else Icons.Default.List, null, tint = Color(0xFF0A84FF))
+                }
+            }
+            Spacer(Modifier.height(8.dp))
+            Text("项目 (${projects.size})", style = MaterialTheme.typography.titleMedium.copy(color = Color(0xFF888888)))
+            Spacer(Modifier.height(8.dp))
+
+            // 批量操作条
+            if (selectionMode && selected.isNotEmpty()) {
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+                    Text("已选 ${selected.size} 个", color = Color(0xFF0A84FF))
+                    Spacer(Modifier.weight(1f))
+                    Button(onClick = { batchDeleteConfirm = true }, colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFF453A))) {
+                        Text("删除选中")
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+            }
+
+            // 项目列表
+            projects.forEach { p ->
+                val isSel = selected.contains(p)
+                Card(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp).clickable {
+                    if (selectionMode) { if (isSel) selected.remove(p) else selected.add(p) }
+                    else onOpenProject(p)
+                }, colors = CardDefaults.cardColors(containerColor = if (isSel) Color(0xFF1C3A5E) else Color(0xFF1C1C1E)), shape = RoundedCornerShape(16.dp)) {
+                    Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                        if (selectionMode) {
+                            Checkbox(checked = isSel, onCheckedChange = { if (it) selected.add(p) else selected.remove(p) })
+                            Spacer(Modifier.width(8.dp))
+                        }
+                        Box(Modifier.size(48.dp).background(Color(0xFF0A84FF).copy(alpha=0.15f), CircleShape), Alignment.Center) { Icon(Icons.Default.Folder, null, tint = Color(0xFF0A84FF)) }
+                        Spacer(Modifier.width(16.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(p.name, style = MaterialTheme.typography.titleMedium.copy(color = Color.White))
+                            val files = Workspace.scanFiles(p).all.size
+                            val size = formatSize(p.sizeBytes())
+                            val time = java.text.SimpleDateFormat("MM-dd HH:mm", java.util.Locale.getDefault()).format(java.util.Date(p.lastModified()))
+                            Text("${files} 文件 · $size · $time", style = MaterialTheme.typography.bodySmall.copy(color = Color(0xFF888888)))
+                        }
+                        if (!selectionMode) IconButton(onClick = { deleteTarget = p }) { Icon(Icons.Default.Delete, null, tint = Color(0xFFFF453A)) }
+                    }
                 }
             }
         }
     }
+
+    // 新建项目弹窗
     if (showCreate) AlertDialog(onDismissRequest = { showCreate = false }, title = { Text("新建项目") },
         text = { OutlinedTextField(newName, { newName = it }, singleLine = true, label = { Text("项目名称") }) },
         confirmButton = { TextButton(onClick = { val p = Workspace.createProject(context, newName); if (p != null) { onOpenProject(p); onRefresh() }; showCreate = false; newName = "" }) { Text("创建") } },
         dismissButton = { TextButton(onClick = { showCreate = false }) { Text("取消") } })
 
+    // 单个删除确认
     deleteTarget?.let { p ->
-        AlertDialog(
-            onDismissRequest = { deleteTarget = null },
-            title = { Text("删除项目", color = Color.White) },
+        AlertDialog(onDismissRequest = { deleteTarget = null }, title = { Text("删除项目", color = Color.White) },
             text = { Text("确定删除项目「${p.name}」及其整个文件夹吗？\n\n${p.dir.absolutePath}\n\n此操作不可撤销。", color = Color(0xFFCCCCCC)) },
             confirmButton = { TextButton(onClick = { Workspace.deleteProject(p); deleteTarget = null; onRefresh() }) { Text("删除", color = Color(0xFFFF453A)) } },
-            dismissButton = { TextButton(onClick = { deleteTarget = null }) { Text("取消") } }
-        )
+            dismissButton = { TextButton(onClick = { deleteTarget = null }) { Text("取消") } })
+    }
+
+    // 批量删除确认
+    if (batchDeleteConfirm) {
+        AlertDialog(onDismissRequest = { batchDeleteConfirm = false }, title = { Text("批量删除", color = Color.White) },
+            text = { Text("确定删除选中的 ${selected.size} 个项目及其文件夹吗？此操作不可撤销。", color = Color(0xFFCCCCCC)) },
+            confirmButton = { TextButton(onClick = {
+                selected.toList().forEach { Workspace.deleteProject(it) }
+                selected.clear(); selectionMode = false; batchDeleteConfirm = false; onRefresh()
+            }) { Text("删除 ${selected.size} 个", color = Color(0xFFFF453A)) } },
+            dismissButton = { TextButton(onClick = { batchDeleteConfirm = false }) { Text("取消") } })
     }
 }
 

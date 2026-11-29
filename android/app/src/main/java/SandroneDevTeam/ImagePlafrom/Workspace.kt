@@ -122,7 +122,23 @@ object Workspace {
     }
 }
 
-data class Project(val name: String, val dir: File)
+data class Project(val name: String, val dir: File) {
+    /** 项目总大小（字节） */
+    fun sizeBytes(): Long {
+        fun size(f: File): Long = if (f.isDirectory) (f.listFiles()?.sumOf { size(it) } ?: 0L) else f.length()
+        return size(dir)
+    }
+    /** 最后修改时间（毫秒） */
+    fun lastModified(): Long = dir.lastModified()
+}
+
+/** 格式化字节大小 */
+fun formatSize(bytes: Long): String = when {
+    bytes >= 1024L * 1024 * 1024 -> String.format("%.1f GB", bytes / 1024.0 / 1024 / 1024)
+    bytes >= 1024L * 1024 -> String.format("%.1f MB", bytes / 1024.0 / 1024)
+    bytes >= 1024 -> String.format("%.1f KB", bytes / 1024.0)
+    else -> "$bytes B"
+}
 
 data class ProjectFiles(
     val images: List<File>,
