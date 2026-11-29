@@ -1,0 +1,30 @@
+# 参考项目（不提交）
+reference/
+
+# 构建输出（不提交）
+out/
+
+# Rust 构建产物
+core/target/
+bindings/cabi/target/
+**/target/
+
+# Gradle / Android 构建产物
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+android/.idea/
+**/.gradle/
+**/build/
+
+# IDE / 系统文件
+.idea/
+.vscode/
+*.iml
+.DS_Store
+*.swp
+
+# 日志与临时文件
+*.log
+*.tmp

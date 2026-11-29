@@ -1,0 +1,19 @@
+[package]
+name = "imageplafrom-cabi"
+version = "0.1.0"
+edition = "2021"
+license = "GPL-3.0-or-later"
+description = "JNI/C ABI bindings for ImagePlafrom Core"
+
+[lib]
+name = "imageplafrom_jni"
+crate-type = ["cdylib"]
+
+[dependencies]
+# 启用全部 writer features，让 APK 支持打包
+imageplafrom-core = { path = "../../core", features = ["writer", "writer-erofs"] }
+jni = "0.21"
+
+[features]
+default = ["erofs-compress"]
+erofs-compress = ["imageplafrom-core/writer-erofs-compress"]

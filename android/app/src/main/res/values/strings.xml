@@ -1,0 +1,12 @@
+<resources>
+    <string name="app_name">ImagePlafrom</string>
+    <string name="module_gsi">GSI 生产</string>
+    <string name="module_gsi_desc">从原厂固件生成通用系统镜像</string>
+    <string name="module_image">镜像处理</string>
+    <string name="module_image_desc">解包、打包、分区、签名、fs_config</string>
+    <string name="module_dsu">DSU 测试</string>
+    <string name="module_dsu_desc">通过 Dynamic System Updates 测试 GSI</string>
+    <string name="enter">进入</string>
+    <string name="selected">已选择</string>
+    <string name="core_status">Rust Core: 未初始化 | 连接状态: 断开</string>
+</resources>

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 基础主题壳：颜色由 Compose 的 ImagePlafromTheme 设置，这里避免依赖 Material3 XML 主题 -->
+    <style name="Theme.ImagePlafrom" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:statusBarColor">#6200EE</item>
+        <item name="android:navigationBarColor">#121212</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+</resources>
