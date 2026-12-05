@@ -2,6 +2,8 @@
 
 A next-generation universal Android firmware handling tool — GSI production, image processing, image testing (DSU).
 
+📖 **完整项目文档：[PROJECT.md](PROJECT.md)** · 架构细节：[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
+
 ## Architecture
 
 - **`core/`** — Pure Rust core, zero external CLI tools:
@@ -42,4 +44,5 @@ cd android && ./gradlew assembleDebug
 
 ## Notes
 
-- `reference/` (reference projects) and `out/` (build outputs) are intentionally **not version-controlled** (see `.gitignore`).
+- `reference/` contains reference projects as **git submodules** (gitlinks only, no source copied). Clone with `git submodule update --init --recursive`.
+- `out/` (build outputs) is intentionally **not version-controlled** (see `.gitignore`).

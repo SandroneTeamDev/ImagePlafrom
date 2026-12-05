@@ -1,0 +1,24 @@
+[submodule "reference/devicelist_Updater-KMP"]
+	path = reference/devicelist_Updater-KMP
+	url = git@github.com:YuKongA/Updater-KMP.git
+[submodule "reference/DSU-Sideloader-Plus"]
+	path = reference/DSU-Sideloader-Plus
+	url = git@github.com:SetsuNeko/DSU-Sideloader-Plus.git
+[submodule "reference/MIO-KITCHEN-SOURCE"]
+	path = reference/MIO-KITCHEN-SOURCE
+	url = git@github.com:SetsuNeko/MIO-KITCHEN-SOURCE.git
+[submodule "reference/mtk_logo_toolkit"]
+	path = reference/mtk_logo_toolkit
+	url = git@github.com:SetsuNeko/mtk_logo_toolkit.git
+[submodule "reference/mysticgsi"]
+	path = reference/mysticgsi
+	url = git@github.com:SetsuNeko/mysticgsi.git
+[submodule "reference/payload-dumper"]
+	path = reference/payload-dumper
+	url = git@github.com:SetsuNeko/payload-dumper.git
+[submodule "reference/TIK"]
+	path = reference/TIK
+	url = git@github.com:SetsuNeko/TIK.git
+[submodule "reference/Updater-KMP"]
+	path = reference/Updater-KMP
+	url = git@github.com:YuKongA/Updater-KMP.git
